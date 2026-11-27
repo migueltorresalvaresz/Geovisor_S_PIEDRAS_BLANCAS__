@@ -1,0 +1,282 @@
+﻿ <!doctype html>
+<!-- GEOVISOR.HTML · Estructura de la página. Estilos: Formato.css · Lógica: Visor.js -->
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Geovisor Santa Elena · Vereda Piedras Blancas</title>
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Sans+3:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.css"
+    />
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/leaflet-minimap/3.6.1/Control.MiniMap.min.css"
+    />
+    <link rel="stylesheet" href="Formato.css?v=20261118-no-gps-tool" />
+  </head>
+  <body>
+    <noscript
+      ><p style="padding: 12px; background: #fde8e8">
+        Activa JavaScript para usar el geovisor.
+      </p></noscript
+    >
+    <div class="flag"></div>
+    <header>
+      <button class="btn" id="tg" title="Mostrar u ocultar el panel">Panel</button>
+      <h1>GEOVISOR SANTA ELENA<small>Vereda Piedras Blancas · Medellín, Antioquia</small></h1>
+      <input
+        id="q"
+        class="in"
+        list="dl"
+        placeholder="Buscar lugar o coordenadas (lat, lon)"
+        aria-label="Buscador"
+      /><datalist id="dl"></datalist>
+      <select id="vw" class="in" aria-label="Vistas predefinidas">
+        <option value="v">Vereda Piedras Blancas</option>
+        <option value="a">Parque Arví</option>
+        <option value="c">Corregimiento Santa Elena</option>
+      </select>
+      <span class="sp"></span>
+      <button class="btn" id="bm1">Medir</button><button class="btn" id="bpng">Exportar PNG</button
+      ><button class="btn" id="bpdf">Informe PDF</button
+      ><button class="btn theme-toggle" id="themeToggle" type="button" aria-pressed="false" aria-label="Cambiar a modo oscuro"><span class="theme-icon" aria-hidden="true"></span><span class="theme-label">Modo oscuro</span></button
+      ><button class="btn pri" id="bhelp">Ayuda</button>
+      <img
+        class="brand-crest"
+        src="https://commons.wikimedia.org/wiki/Special:FilePath/Co_antioquia1861-escut-a.png"
+        alt="Escudo histórico de Antioquia"
+        title="Escudo de Antioquia · Confederación Granadina"
+      />
+    </header>
+    <div id="app">
+      <aside>
+        <nav>
+          <button class="on">Capas</button><button>Comparar</button><button>Norma POT</button
+          ><button>Estadísticas</button><button>Análisis</button>
+        </nav>
+        <section class="tab on">
+          <section id="placeExplorer" class="place-explorer" aria-label="Explorar un lugar">
+            <div class="place-explorer-heading"><span class="place-icon" aria-hidden="true"></span><div><b>Explorar un lugar</b><small>Elige el punto que quieres visualizar</small></div></div>
+            <button id="choosePlaceButton" class="btn pri choose-place" type="button">Elegir en el mapa</button>
+            <label class="place-coordinate-label" for="placeCoordinates">O escribe coordenadas</label>
+            <div class="place-coordinate-row"><input id="placeCoordinates" class="in" inputmode="decimal" placeholder="6.29, -75.49" aria-label="Latitud y longitud" /><button id="goToPlaceButton" class="btn" type="button">Ir</button></div>
+            <div id="placeStatus" class="place-status" aria-live="polite">Punto inicial: centro del mapa</div>
+            <div class="place-actions"><button id="streetViewButton" class="btn" type="button" aria-expanded="false">Street View</button><button id="googleEarthButton" class="btn" type="button">Google Earth</button></div>
+          </section>
+          <details class="layer-group">
+            <summary><span class="group-icon" aria-hidden="true">M</span><span><b>Mapa de fondo</b><small>Calles, satélite y relieve</small></span></summary>
+            <div class="group-content" id="bm"></div>
+          </details>
+          <details class="layer-group">
+            <summary><span class="group-icon">+</span><span><b>Agregar información</b><small>Importa tus capas geográficas</small></span></summary>
+            <div class="group-content">
+              <label class="file-label" for="geojsonFile">+ Añadir archivos SHP o GeoJSON</label>
+              <input id="geojsonFile" class="file-input" type="file" multiple accept=".geojson,.json,.zip,.shp,.shx,.dbf,.prj,.cpg,application/geo+json,application/json,application/zip" />
+              <p class="nt">Admite GeoJSON (.geojson o .json) y shapefile (.zip o archivos .shp y .prj; añade también .dbf y .shx si están disponibles). Las capas SHP se transforman a WGS84 al cargarlas.</p>
+              <div id="userLayerStatus" class="status-box" aria-live="polite">Aún no has agregado una capa.</div>
+              <div id="userLayersList" class="user-layers-list" aria-label="Capas añadidas"></div>
+            </div>
+          </details>
+          <details class="layer-group">
+            <summary><span class="group-icon" aria-hidden="true">C</span><span><b>Capas temáticas</b><small>Activa o desactiva información</small></span></summary>
+            <div class="group-content">
+              <div id="realDataStatus" class="status-box" aria-live="polite">Cargando las capas principales desde DATA…</div>
+              
+              <div class="layer-block">
+                <h3>Usos generales POT 2014 · Piedras Blancas</h3>
+                <div id="k1"></div>
+                <div class="lg" id="lgP"></div>
+                <p class="nt">Capa original de Medellín recortada al límite de la vereda Piedras Blancas, corregimiento de Santa Elena. Selecciona un polígono y pulsa el botón ? junto a +/- para acercarte. También puedes usar el botón del popup.</p>
+              </div>
+              <div class="layer-block">
+                <h3>Construcciones que intersectan el POT</h3>
+                <p class="nt">Una fila por construcción y categoría POT. Si una construcción toca varias zonas de la misma categoría, conserva todos sus códigos y subcategorías asociados.</p>
+                <div id="potBuildingsStatus" class="status-box" aria-live="polite">Preparando construcciones asociadas a las zonas POT…</div>
+                <div id="potBuildingsLayers"></div>
+              </div>
+              <div class="layer-block">
+                <h3>Límites administrativos</h3>
+                <div id="k2-limits"></div>
+              </div>
+              <div class="layer-block">
+                <h3>Construcciones</h3>
+                <div id="k2-buildings"></div>
+              </div>
+            </div>
+          </details>
+        </section>
+        <section class="tab">
+          <h3>Comparación de imágenes satelitales</h3>
+          <p class="nt callout">Selecciona dos versiones del archivo histórico Esri World Imagery Wayback y desliza la cortinilla para comparar el territorio. La fecha indica cuándo se publicó cada versión y puede diferir de la captura de la imagen. La comparación permite observar cambios visibles; por sí sola no clasifica ni confirma el uso legal del suelo.</p>
+          <div id="waybackStatus" class="status-box" aria-live="polite">Buscando imágenes históricas disponibles…</div>
+          <p class="nt"><a id="waybackLink" href="https://livingatlas.arcgis.com/wayback/" target="_blank" rel="noopener noreferrer">Abrir Esri Wayback y consultar fechas con cambios locales</a></p>
+          <label><input type="checkbox" id="sw" disabled /> Activar comparación</label>
+          <div class="row">
+            <label
+              >Imagen izquierda / arriba
+              <select id="yl" class="in"></select></label
+            ><label
+              >Imagen derecha / abajo
+              <select id="yr" class="in"></select
+            ></label>
+          </div>
+          <label><input type="radio" name="o" value="v" checked /> Divisor vertical</label
+          ><label><input type="radio" name="o" value="h" /> Divisor horizontal</label>
+          <p class="nt">
+            Arrastra el control sobre el mapa para comparar las dos imágenes. Elige una fecha en
+            cada lista; las capas POT y de construcciones permanecen visibles encima.
+          </p>
+        </section>
+        <section class="tab">
+          <div id="ficha">
+            <p>
+              Haz clic sobre el mapa para consultar la norma urbanística y ambiental aplicable a ese
+              punto.
+            </p>
+          </div>
+        </section>
+        <section class="tab">
+          <h3>Análisis de construcciones registradas</h3>
+          <p class="nt callout" id="constructionAnalysisStatus">Cargando el análisis de las construcciones de Piedras Blancas…</p>
+          <div class="kg" id="kp"></div>
+          <h3>
+            Construcciones por número de pisos
+          </h3>
+          <canvas id="cb" height="210"></canvas>
+          <h3>Construcciones por tipo registrado</h3>
+          <canvas id="cd" height="240"></canvas>
+          <h3>Distribución por área construida</h3>
+          <canvas id="ca" height="210"></canvas>
+          <p class="nt">Los tipos se presentan con los códigos originales del archivo DATA; no se encontró un catálogo que traduzca esos códigos a nombres.</p>
+        </section>
+        <section class="tab">
+          <h3>Dibujo y medición</h3>
+          <div class="row">
+            <button class="btn" id="dl1">Medir distancia</button
+            ><button class="btn" id="dp">Dibujar polígono</button
+            ><button class="btn" id="dc">Limpiar</button>
+          </div>
+          <h3>Buffer ambiental</h3>
+          <div class="row">
+            <input
+              id="br"
+              type="number"
+              class="in"
+              value="100"
+              min="1"
+              style="width: 90px"
+              aria-label="Radio en metros"
+            />
+            m <button class="btn" id="bb">Aplicar al último dibujo</button>
+          </div>
+          <div id="res">
+            <p class="nt">
+              Dibuja un polígono para calcular su área y la zonificación POT que impacta.
+            </p>
+          </div>
+        </section>
+      </aside>
+      <main id="map">
+        <div
+          id="cort"
+          role="slider"
+          tabindex="0"
+          aria-label="Divisor para comparar imágenes satelitales"
+          aria-valuemin="2"
+          aria-valuemax="98"
+          aria-valuenow="50"
+          aria-valuetext="Mitad de la comparación"
+        ></div>
+        <div id="ban"></div>
+        <div id="demo">Datos de demostración</div>
+        <div id="coords">Lat — · Lon —</div>
+      </main>
+    </div>
+    <section id="streetViewPanel" class="streetview-panel" aria-label="Controles del panorama Street View" hidden>
+      <header id="streetViewDragHandle" class="streetview-panel-head" title="Arrastra para mover el panel"><div><b>Street View Studio</b><small id="streetViewPointLabel">Centro del mapa</small></div><div class="streetview-panel-actions"><button id="streetViewReloadCenter" class="btn" type="button" title="Cargar el centro actual del mapa">Centro del mapa</button><button id="closeStreetView" class="streetview-close" type="button" aria-label="Cerrar Street View">×</button></div></header>
+      <p id="streetViewStatus" class="streetview-status">Cambia el punto en el mapa o ajusta dirección, inclinación y zoom. La URL clásica no está documentada y podría dejar de funcionar.</p>
+      <div class="streetview-adjustments">
+        <label>Dirección <output id="streetViewHeadingValue">0°</output><input id="streetViewHeading" type="range" min="0" max="360" value="0" /></label>
+        <label>Inclinación <output id="streetViewPitchValue">0°</output><input id="streetViewPitch" type="range" min="-45" max="45" value="0" /></label>
+        <label>Zoom <output id="streetViewZoomValue">0</output><input id="streetViewZoom" type="range" min="0" max="5" value="0" /></label>
+        <button id="updateStreetView" class="btn pri" type="button">Actualizar panorama</button>
+      </div>
+      <iframe id="streetViewFrame" title="Panorama interactivo de Google Street View" loading="lazy" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>
+    </section>
+    <dialog id="attributeTableDialog" class="attribute-table-dialog" aria-labelledby="attributeTableHeading">
+      <header class="attribute-table-header">
+        <div><h2 id="attributeTableHeading">Tabla de atributos</h2><p id="attributeTableSummary" class="nt"></p></div>
+        <button id="closeAttributeTable" class="btn" type="button">Cerrar</button>
+      </header>
+      <div class="attribute-table-tools"><input id="attributeTableSearch" class="in" type="search" placeholder="Buscar en los atributos…" aria-label="Buscar en la tabla de atributos" /><span id="attributeTableCount" aria-live="polite"></span></div>
+      <div class="attribute-query-tools"><label>Campo<select id="attributeFieldSelect" class="in" aria-label="Campo para seleccionar entidades"></select></label><label>Valor<input id="attributeValueInput" class="in" type="search" list="attributeValueSuggestions" placeholder="Escribe o elige un valor…" aria-label="Valor del campo" /><datalist id="attributeValueSuggestions"></datalist></label><button id="selectByAttribute" class="btn pri" type="button">Seleccionar por atributo</button><span id="attributeValueCount" aria-live="polite"></span><span id="attributeQueryStatus" aria-live="polite"></span></div>
+      <div class="attribute-selection-tools"><button id="selectAttributeMatches" class="btn" type="button" title="Selecciona todos los registros visibles según la búsqueda general">Seleccionar resultados de búsqueda</button><button id="zoomAttributeSelection" class="btn" type="button" disabled>Acercar a selección</button><button id="clearAttributeSelection" class="btn" type="button" disabled>Limpiar selección</button><span id="attributeSelectionCount" aria-live="polite">0 seleccionados</span></div>
+      <div class="attribute-table-scroll"><table id="attributeTable"><thead></thead><tbody></tbody></table></div>
+      <footer class="attribute-table-footer"><button id="attributeTablePrev" class="btn" type="button">Anterior</button><span id="attributeTablePage"></span><button id="attributeTableNext" class="btn" type="button">Siguiente</button></footer>
+    </dialog>
+    <dialog id="pdfLayoutDialog" class="pdf-layout-dialog" aria-labelledby="pdfLayoutHeading">
+      <div class="pdf-layout-topbar"><div><b id="pdfLayoutHeading">Diseñar layout para PDF</b><small>Arrastra los elementos sobre la hoja y ajusta los datos del mapa.</small></div><div class="pdf-layout-actions"><button class="btn" id="pdfLayoutRefresh" type="button">Actualizar mapa</button><button class="btn pri" id="pdfLayoutPrint" type="button">Guardar como PDF</button><button class="btn" id="pdfLayoutClose" type="button">Cerrar</button></div></div>
+      <div class="pdf-layout-workspace">
+        <aside class="pdf-layout-settings">
+          <h2>Contenido del mapa</h2>
+          <label for="pdfLayoutTitle">Título</label><input class="in" id="pdfLayoutTitle" value="Mapa temático · Piedras Blancas" maxlength="100" />
+          <label for="pdfLayoutSubtitle">Ubicación / subtítulo</label><input class="in" id="pdfLayoutSubtitle" value="Medellín, Antioquia" maxlength="140" />
+          <label class="pdf-layout-check"><input id="pdfLayoutShowLegend" type="checkbox" checked /> Convenciones</label>
+          <label class="pdf-layout-check"><input id="pdfLayoutShowData" type="checkbox" checked /> Datos y capas activas</label>
+          <label class="pdf-layout-check"><input id="pdfLayoutShowScale" type="checkbox" checked /> Escala gráfica y numérica</label>
+          <label class="pdf-layout-check"><input id="pdfLayoutShowNorth" type="checkbox" checked /> Flecha norte</label>
+          <label for="pdfLayoutSource">Fuentes y notas</label><textarea class="in" id="pdfLayoutSource" rows="3" maxlength="400">Fuente: capas del geovisor y fondo cartográfico seleccionado.</textarea>
+          <p class="nt">Arrastra cada elemento para moverlo. Usa su esquina inferior derecha para cambiar el tamaño.</p>
+          <div id="pdfLayoutStatus" class="status-box" aria-live="polite">Preparando el mapa…</div>
+        </aside>
+        <div class="pdf-layout-preview"><article id="pdfLayoutPaper" class="pdf-layout-paper">
+          <div id="pdfLayoutMapFrame" class="pdf-layout-map-frame">
+            <header class="pdf-layout-title pdf-layout-part" data-pdf-part="title"><b id="pdfLayoutTitlePreview"></b><span id="pdfLayoutSubtitlePreview"></span></header>
+            <div class="pdf-layout-north pdf-layout-part" data-pdf-part="north"><span>↑</span>N</div>
+            <section class="pdf-layout-data pdf-layout-part" data-pdf-part="data"><h2>Datos del mapa</h2><div id="pdfLayoutDataContent"></div></section>
+            <section class="pdf-layout-legend pdf-layout-part" data-pdf-part="legend"><h2>Convenciones</h2><div id="pdfLayoutLegendContent"></div></section>
+            <section class="pdf-layout-scale pdf-layout-part" data-pdf-part="scale"><h2>Escala</h2><div id="pdfLayoutScaleBar"></div><span id="pdfLayoutScaleText"></span></section>
+          </div>
+          <p id="pdfLayoutSourcePreview" class="pdf-layout-source"></p><span class="pdf-layout-credit">Geovisor Santa Elena · Medellín</span>
+        </article></div>
+      </div>
+    </dialog>
+    <dialog id="ay" class="assistant-dialog" aria-labelledby="assistantHeading">
+      <header class="assistant-header"><div><h2 id="assistantHeading">Asistente del geovisor</h2><p>Pregúntame cómo usar una herramienta o consultar el mapa.</p></div><form method="dialog"><button class="btn" aria-label="Cerrar asistente">Cerrar</button></form></header>
+      <div id="assistantMessages" class="assistant-messages" aria-live="polite" aria-relevant="additions"></div>
+      <div class="assistant-suggestions" aria-label="Preguntas sugeridas">
+        <button class="btn assistant-suggestion" type="button">¿Qué puedo hacer aquí?</button>
+        <button class="btn assistant-suggestion" type="button">No veo una capa</button>
+        <button class="btn assistant-suggestion" type="button">¿Cómo descargo un SHP?</button>
+        <button class="btn assistant-suggestion" type="button">¿Cómo mido una distancia?</button>
+        <button class="btn assistant-suggestion" type="button">¿Cómo hago el layout PDF?</button>
+        <button class="btn assistant-suggestion" type="button">¿Qué muestra la norma POT?</button>
+      </div>
+      <form id="assistantForm" class="assistant-form">
+        <label class="sr-only" for="assistantQuestion">Escribe tu pregunta</label>
+        <input id="assistantQuestion" class="in" maxlength="400" placeholder="Pregúntame lo que quieras…" autocomplete="off" required />
+        <button class="btn pri" type="submit">Enviar</button>
+      </form>
+      <p class="assistant-note">Estoy aquí para ayudarte. Pregúntame con tus propias palabras; si no entiendo algo, te pediré que me cuentes un poco más.</p>
+    </dialog>
+    <div id="toast"></div>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.draw/1.0.4/leaflet.draw.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet-minimap/3.6.1/Control.MiniMap.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Turf.js/6.5.0/turf.min.js"></script>
+    <script src="https://unpkg.com/shpjs@6.2.0/dist/shp.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    <script src="Visor.js?v=20261118-no-gps-tool"></script>
+  </body>
+</html>
